@@ -1,0 +1,101 @@
+@import '@fontsource-variable/inter';
+@import '@fontsource/cormorant-garamond/500.css';
+@import '@fontsource/cormorant-garamond/600.css';
+@import 'leaflet/dist/leaflet.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ── Theme tokens (RGB triplets so Tailwind can apply alpha) ─────────── */
+:root {
+  --canvas: 250 247 242;     /* blanco roto */
+  --surface: 255 255 255;
+  --sunken: 244 239 232;     /* nude */
+  --line: 233 226 217;
+  --ink: 46 41 37;           /* gris cálido profundo */
+  --muted: 122 112 104;
+  --faint: 167 157 147;
+  --sand: 214 196 174;
+  --sage: 110 142 114;
+  --warn: 176 122 52;
+  --danger: 178 74 74;
+  --shadow: 70 50 35;
+  /* chart series — validated with the dataviz validator (light surface) */
+  --series-run: 210 117 133;
+  --series-walk: 61 106 166;
+  color-scheme: light;
+}
+
+/* accent palettes (preferencias visuales) */
+:root, [data-accent='rose'] { --accent: 210 117 133; --accent-soft: 246 230 230; --accent-ink: 150 72 88; }
+[data-accent='sand'] { --accent: 168 131 90; --accent-soft: 240 230 216; --accent-ink: 120 88 52; }
+[data-accent='sage'] { --accent: 110 142 114; --accent-soft: 226 236 225; --accent-ink: 70 100 74; }
+
+.dark {
+  --canvas: 26 23 21;
+  --surface: 34 30 27;
+  --sunken: 42 37 34;
+  --line: 58 51 46;
+  --ink: 242 236 230;
+  --muted: 179 168 158;
+  --faint: 133 121 111;
+  --sand: 120 104 88;
+  --shadow: 0 0 0;
+  --series-run: 208 118 134;
+  --series-walk: 95 143 214;
+  color-scheme: dark;
+}
+.dark[data-accent='rose'] { --accent: 208 118 134; --accent-soft: 68 44 48; --accent-ink: 236 170 180; }
+.dark[data-accent='sand'] { --accent: 196 154 108; --accent-soft: 64 52 40; --accent-ink: 226 196 160; }
+.dark[data-accent='sage'] { --accent: 134 169 138; --accent-soft: 44 58 46; --accent-ink: 176 206 178; }
+
+@layer base {
+  html { -webkit-tap-highlight-color: transparent; }
+  body {
+    @apply bg-canvas text-ink font-sans antialiased;
+    font-feature-settings: 'cv11', 'ss01';
+  }
+  .tnum { font-variant-numeric: tabular-nums; }
+  ::selection { background: rgb(var(--accent) / 0.25); }
+  :focus-visible { outline: 2px solid rgb(var(--accent)); outline-offset: 2px; border-radius: 8px; }
+  input[type='range'] { accent-color: rgb(var(--accent)); }
+}
+
+@layer components {
+  .card { @apply bg-surface border border-line/80 rounded-2xl shadow-soft; }
+  .eyebrow { @apply text-[11px] uppercase tracking-[0.18em] text-muted font-medium; }
+  .display { @apply font-display font-medium tracking-tight; }
+  .input {
+    @apply w-full rounded-xl border border-line bg-surface px-3.5 py-2.5 text-[15px] text-ink placeholder:text-faint
+      transition-colors focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20;
+  }
+  .input-error { @apply border-danger/70 focus:border-danger focus:ring-danger/20; }
+  .link { @apply text-accent-ink underline-offset-4 hover:underline; }
+}
+
+/* reduced motion: user preference or app setting */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; }
+}
+.reduce-motion *, .reduce-motion *::before, .reduce-motion *::after {
+  animation-duration: 0.001ms !important;
+  transition-duration: 0.001ms !important;
+}
+
+/* safe areas for installed PWA on phones */
+.pb-safe { padding-bottom: env(safe-area-inset-bottom); }
+.pt-safe { padding-top: env(safe-area-inset-top); }
+
+/* Leaflet tone-down to match the palette */
+.leaflet-container { background: rgb(var(--sunken)); font-family: inherit; }
+.dark .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(0.85) contrast(0.9) saturate(0.4); }
+.leaflet-control-attribution { font-size: 10px !important; background: rgb(var(--surface) / 0.8) !important; color: rgb(var(--muted)) !important; }
+.leaflet-control-attribution a { color: rgb(var(--muted)) !important; }
+
+/* Recharts tweaks */
+.recharts-cartesian-axis-tick-value { fill: rgb(var(--muted)); font-size: 11px; }
+.recharts-tooltip-cursor { fill: rgb(var(--ink) / 0.04); }
+
+.scrollbar-none::-webkit-scrollbar { display: none; }
+.scrollbar-none { scrollbar-width: none; }
