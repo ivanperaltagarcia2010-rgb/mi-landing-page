@@ -45,7 +45,18 @@ Notas:
 - Si ya usabas la app sin cuenta en ese dispositivo, al iniciar sesión esos datos se suben a tu cuenta automáticamente.
 - Inicio de sesión con correo y contraseña o con enlace mágico por correo.
 
-## Publicar
+## Usarla en el móvil (GitHub Pages)
+
+La carpeta `docs/` (en la raíz del repositorio) contiene la app ya compilada, lista para GitHub Pages:
+
+1. En GitHub: **Settings → Pages → Build and deployment → Source: Deploy from a branch**.
+2. Rama `claude/nifty-goodall-h965qe`, carpeta **`/docs`** → **Save**.
+3. A los 1–2 minutos estará en `https://ivanperaltagarcia2010-rgb.github.io/mi-landing-page/`.
+4. Ábrela en el móvil y usa **Añadir a pantalla de inicio** (Safari: botón Compartir; Chrome: menú ⋮).
+
+Para actualizarla tras cambiar el código: `npm run build:pages` y sube los cambios.
+
+## Publicar en otro sitio
 
 `npm run build` genera una web estática en `dist/` que puedes subir a Netlify, Vercel, Cloudflare Pages o GitHub Pages (usa rutas con `#`, así que no necesita reglas de reescritura). Define las variables `VITE_SUPABASE_*` en el panel del hosting si usas sincronización.
 
