@@ -17,7 +17,7 @@ function readVar(name: string) {
 
 export function useChartColors() {
   const { profile } = useData();
-  const [c, setC] = useState(() => ({ accent: '#d7262e', run: '#d7262e', walk: '#262626', grid: '#eee', muted: '#999', ink: '#333', surface: '#fff' }));
+  const [c, setC] = useState(() => ({ accent: '#e30613', run: '#e30613', walk: '#000000', grid: '#eee', muted: '#999', ink: '#333', surface: '#fff' }));
   useEffect(() => {
     // wait one frame so theme classes have been applied
     const id = requestAnimationFrame(() =>

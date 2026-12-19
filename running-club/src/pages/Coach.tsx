@@ -70,7 +70,7 @@ export default function Coach() {
       <PageHeader eyebrow="Mi entrenador" title="Tu plan, a tu medida" subtitle="Analizo tus últimas sesiones, tu recuperación y tu disponibilidad antes de recomendarte nada. Siempre te explico por qué." />
 
       {!hasCheckin && (
-        <Card className="mb-6 flex flex-col gap-3 border-accent/30 bg-accent-soft/40 p-5 sm:flex-row sm:items-center">
+        <Card className="mb-6 flex flex-col gap-3 border-accent bg-surface p-5 sm:flex-row sm:items-center">
           <IconLeaf size={22} className="text-accent-ink" />
           <p className="flex-1 text-sm">¿Cómo has dormido y cómo están tus piernas hoy? Con 30 segundos de registro la recomendación será mucho más precisa.</p>
           <Link to="/recuperacion"><Button size="sm">Registrar recuperación</Button></Link>

@@ -133,7 +133,7 @@ export default function CalendarPage() {
                   key={d}
                   onDragOver={(e) => e.preventDefault()}
                   onDrop={() => drop(d)}
-                  className={cx('flex min-h-[64px] gap-3 p-3 md:min-h-[300px] md:flex-col', av.mode === 'vacation' && 'bg-sand/15', dragId && 'transition-colors hover:bg-accent-soft/40')}
+                  className={cx('flex min-h-[64px] gap-3 p-3 md:min-h-[300px] md:flex-col', av.mode === 'vacation' && 'bg-sand/15', dragId && 'transition-colors hover:bg-sunken')}
                 >
                   <button type="button" onClick={() => setSelected(d)} className="w-16 shrink-0 text-left md:w-auto">
                     <p className={cx('text-xs', d === t ? 'font-semibold text-accent-ink' : 'text-muted')}>{WEEKDAYS[i].slice(0, 3)}</p>
@@ -156,7 +156,7 @@ export default function CalendarPage() {
                       </button>
                     ))}
                     {as.filter((a) => !ps.some((p) => p.activityId === a.id)).map((a) => (
-                      <Link key={a.id} to={`/actividad/${a.id}`} className="rounded-xl border border-accent/30 px-2.5 py-2 text-xs hover:bg-accent-soft/40">
+                      <Link key={a.id} to={`/actividad/${a.id}`} className="rounded-xl border border-accent px-2.5 py-2 text-xs hover:bg-sunken">
                         <p className="font-medium">● {a.title}</p>
                         <p className="text-muted">{formatDistance(a.distanceM, profile.units, 1)} {distanceUnit(profile.units)}</p>
                       </Link>

@@ -18,46 +18,44 @@
 /* ── Theme tokens (RGB triplets so Tailwind can apply alpha) ─────────── */
 /* Paleta de marca: blanco, negro y rojo. */
 :root {
-  --canvas: 250 250 250;     /* blanco */
+  --canvas: 255 255 255;     /* blanco puro */
   --surface: 255 255 255;
-  --sunken: 243 243 243;
-  --line: 229 229 229;
-  --ink: 10 10 10;           /* negro */
-  --muted: 107 107 107;
-  --faint: 163 163 163;
-  --sand: 212 212 212;       /* tinte neutro (vacaciones) */
-  --sage: 10 10 10;          /* "bien / completado" → negro */
-  --warn: 179 20 28;         /* aviso → rojo oscuro */
-  --danger: 200 16 24;
+  --sunken: 242 242 242;
+  --line: 224 224 224;
+  --ink: 0 0 0;              /* negro puro */
+  --muted: 77 77 77;
+  --faint: 140 140 140;
+  --sand: 224 224 224;
+  --sage: 0 0 0;
+  --warn: 227 6 19;
+  --danger: 227 6 19;
   --shadow: 0 0 0;
-  --accent: 215 38 46;       /* rojo */
-  --accent-soft: 253 236 236;
-  --accent-ink: 179 20 28;
-  /* chart series: rojo + negro. Separación CVD/visión normal y contraste
-     validados; el gris es una decisión de marca (sin croma). */
-  --series-run: 215 38 46;
-  --series-walk: 38 38 38;
+  --accent: 227 6 19;        /* rojo intenso */
+  --accent-soft: 242 242 242; /* sin rosas: fondo neutro + texto rojo */
+  --accent-ink: 200 0 14;
+  --series-run: 227 6 19;
+  --series-walk: 0 0 0;
   color-scheme: light;
 }
 
 .dark {
-  --canvas: 10 10 10;
-  --surface: 20 20 20;
-  --sunken: 28 28 28;
-  --line: 44 44 44;
-  --ink: 245 245 245;
-  --muted: 163 163 163;
-  --faint: 115 115 115;
-  --sand: 82 82 82;
-  --sage: 245 245 245;
-  --warn: 248 113 113;
-  --danger: 239 68 68;
+  --canvas: 0 0 0;
+  --surface: 18 18 18;
+  --sunken: 30 30 30;
+  --line: 48 48 48;
+  --ink: 255 255 255;
+  --muted: 179 179 179;
+  --faint: 120 120 120;
+  --sand: 60 60 60;
+  --sage: 255 255 255;
+  --warn: 255 59 48;
+  --danger: 255 59 48;
   --shadow: 0 0 0;
-  --accent: 239 68 68;
-  --accent-soft: 64 18 20;
-  --accent-ink: 252 129 129;
-  --series-run: 239 68 68;
-  --series-walk: 212 212 212;
+  --accent: 255 31 31;
+  --accent-soft: 30 30 30;
+  --accent-ink: 255 77 77;
+  --series-run: 255 31 31;
+  --series-walk: 255 255 255;
   color-scheme: dark;
 }
 

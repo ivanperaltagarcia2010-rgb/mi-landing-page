@@ -23,11 +23,11 @@ function Logo({ compact }: { compact?: boolean }) {
   return (
     <Link to="/" className="flex items-center gap-2.5" aria-label="Running Club — inicio">
       <svg width="30" height="30" viewBox="0 0 512 512" aria-hidden="true">
-        <rect width="512" height="512" rx="112" fill="rgb(var(--sunken))" />
-        <circle cx="256" cy="256" r="150" fill="none" stroke="rgb(var(--accent))" strokeWidth="22" />
-        <path d="M196 322 L246 186 L282 268 L316 220" fill="none" stroke="rgb(var(--ink))" strokeWidth="22" strokeLinecap="round" strokeLinejoin="round" />
+        <rect width="512" height="512" rx="112" fill="#FFFFFF" />
+        <circle cx="256" cy="256" r="150" fill="none" stroke="#E30613" strokeWidth="22" />
+        <path d="M196 322 L246 186 L282 268 L316 220" fill="none" stroke="#000000" strokeWidth="22" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
-      {!compact && <span className="text-[13px] font-semibold tracking-[0.28em]">RUNNING CLUB</span>}
+      {!compact && <span className="text-[13px] font-semibold tracking-[0.28em] text-white">RUNNING <span className="text-[#E30613]">CLUB</span></span>}
     </Link>
   );
 }
@@ -69,7 +69,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
     <div className="min-h-dvh">
       <LivePill />
       {/* Desktop sidebar */}
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-line/70 bg-canvas/80 px-5 py-7 backdrop-blur lg:flex">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col bg-black px-5 py-7 text-white lg:flex">
         <div className="px-2"><Logo /></div>
         <nav className="mt-10 flex flex-1 flex-col gap-0.5" aria-label="Principal">
           {NAV.map((n) => (
@@ -80,22 +80,22 @@ export function AppLayout({ children }: { children: ReactNode }) {
               className={({ isActive }) =>
                 cx(
                   'group flex items-center gap-3 rounded-xl px-3 py-2.5 text-[14px] transition-all duration-200',
-                  isActive ? 'bg-surface font-medium text-ink shadow-soft' : 'text-muted hover:bg-surface/60 hover:text-ink',
+                  isActive ? 'bg-white/10 font-medium text-white' : 'text-white/60 hover:bg-white/5 hover:text-white',
                 )
               }
             >
               {({ isActive }) => (
                 <>
-                  <n.icon size={19} className={isActive ? 'text-accent' : ''} />
+                  <n.icon size={19} className={isActive ? 'text-[#FF1F1F]' : ''} />
                   {n.label}
-                  {n.to === '/entrenar' && <span className="ml-auto h-1.5 w-1.5 rounded-full bg-accent" />}
+                  {n.to === '/entrenar' && <span className="ml-auto h-1.5 w-1.5 rounded-full bg-[#FF1F1F]" />}
                 </>
               )}
             </NavLink>
           ))}
         </nav>
-        <div className="rounded-2xl border border-line/80 bg-surface/70 px-4 py-3 text-xs text-muted">
-          <p className="font-medium text-ink">{profile.name || 'Mi club'}</p>
+        <div className="rounded-2xl border border-white/15 px-4 py-3 text-xs text-white/60">
+          <p className="font-medium text-white">{profile.name || 'Mi club'}</p>
           <p className="mt-0.5">
             {mode === 'cloud' ? (pending ? `Sincronizando · ${pending} pendientes` : 'Sincronizado en la nube') : auth.enabled ? 'Solo en este dispositivo' : 'Datos guardados en este dispositivo'}
           </p>
@@ -107,22 +107,22 @@ export function AppLayout({ children }: { children: ReactNode }) {
       </main>
 
       {/* Mobile bottom bar */}
-      <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-line/70 bg-surface/90 backdrop-blur-xl pb-safe lg:hidden" aria-label="Principal">
+      <nav className="fixed inset-x-0 bottom-0 z-30 bg-black text-white pb-safe lg:hidden" aria-label="Principal">
         <div className="mx-auto grid max-w-md grid-cols-5 items-end px-2 pt-1.5">
           {mobileMain.slice(0, 2).map((n) => <BottomItem key={n.to} {...n} />)}
           <NavLink to="/entrenar" className="-mt-5 flex flex-col items-center gap-1 pb-2" aria-label="Entrenar">
             {({ isActive }) => (
               <>
-                <span className={cx('flex h-14 w-14 items-center justify-center rounded-full shadow-lift transition-transform duration-200 active:scale-95', isActive ? 'bg-accent text-white' : 'bg-ink text-canvas')}>
+                <span className={cx('flex h-14 w-14 items-center justify-center rounded-full shadow-lift transition-transform duration-200 active:scale-95', isActive ? 'bg-[#E30613] text-white ring-4 ring-white' : 'bg-[#E30613] text-white')}>
                   <IconPlay size={24} />
                 </span>
-                <span className={cx('text-[10.5px]', isActive ? 'text-ink font-medium' : 'text-muted')}>Entrenar</span>
+                <span className={cx('text-[10.5px]', isActive ? 'font-medium text-white' : 'text-white/60')}>Entrenar</span>
               </>
             )}
           </NavLink>
           <BottomItem {...mobileMain[3]} label="Evolución" />
-          <button type="button" onClick={() => setMore(true)} className={cx('flex flex-col items-center gap-1 py-2', moreActive ? 'text-ink' : 'text-muted')} aria-haspopup="dialog">
-            <IconDots size={22} />
+          <button type="button" onClick={() => setMore(true)} className={cx('flex flex-col items-center gap-1 py-2', moreActive ? 'text-white' : 'text-white/60')} aria-haspopup="dialog">
+            <IconDots size={22} className={moreActive ? 'text-[#FF1F1F]' : ''} />
             <span className={cx('text-[10.5px]', moreActive && 'font-medium')}>Más</span>
           </button>
         </div>
@@ -135,7 +135,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
             <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-line" />
             <div className="grid grid-cols-3 gap-2 pb-4">
               {moreItems.map((n) => (
-                <NavLink key={n.to} to={n.to} className={({ isActive }) => cx('flex flex-col items-center gap-2 rounded-2xl px-2 py-4 text-[12.5px] transition-colors', isActive ? 'bg-accent-soft text-accent-ink' : 'bg-sunken/60 text-ink hover:bg-sunken')}>
+                <NavLink key={n.to} to={n.to} className={({ isActive }) => cx('flex flex-col items-center gap-2 rounded-2xl px-2 py-4 text-[12.5px] transition-colors', isActive ? 'bg-black text-white' : 'bg-sunken text-ink hover:bg-line')}>
                   <n.icon size={22} />
                   {n.label}
                 </NavLink>
@@ -150,10 +150,10 @@ export function AppLayout({ children }: { children: ReactNode }) {
 
 function BottomItem({ to, label, icon: Icon, end }: { to: string; label: string; icon: (p: any) => JSX.Element; end?: boolean }) {
   return (
-    <NavLink to={to} end={end} className={({ isActive }) => cx('flex flex-col items-center gap-1 py-2 transition-colors', isActive ? 'text-ink' : 'text-muted')}>
+    <NavLink to={to} end={end} className={({ isActive }) => cx('flex flex-col items-center gap-1 py-2 transition-colors', isActive ? 'text-white' : 'text-white/60')}>
       {({ isActive }) => (
         <>
-          <Icon size={22} className={isActive ? 'text-accent' : ''} />
+          <Icon size={22} className={isActive ? 'text-[#FF1F1F]' : ''} />
           <span className={cx('text-[10.5px]', isActive && 'font-medium')}>{label}</span>
         </>
       )}
