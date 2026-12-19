@@ -1,7 +1,15 @@
-@import '@fontsource-variable/inter';
-@import '@fontsource/cormorant-garamond/500.css';
-@import '@fontsource/cormorant-garamond/600.css';
+/* Latin subsets only (covers Spanish): keeps the app light */
+@import '@fontsource/cormorant-garamond/latin-500.css';
+@import '@fontsource/cormorant-garamond/latin-600.css';
 @import 'leaflet/dist/leaflet.css';
+
+@font-face {
+  font-family: 'Inter Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('@fontsource-variable/inter/files/inter-latin-wght-normal.woff2') format('woff2-variations');
+}
 
 @tailwind base;
 @tailwind components;
