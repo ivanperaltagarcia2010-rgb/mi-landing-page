@@ -57,7 +57,7 @@ function ThemeSync() {
       root.classList.toggle('dark', dark);
       root.dataset.accent = profile.accent;
       root.classList.toggle('reduce-motion', profile.reduceMotion);
-      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#1A1715' : '#FAF7F2');
+      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#0A0A0A' : '#FAFAFA');
     };
     apply();
     mq.addEventListener('change', apply);

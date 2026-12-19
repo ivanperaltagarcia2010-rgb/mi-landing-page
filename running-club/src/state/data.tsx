@@ -36,7 +36,13 @@ const EMPTY: AppData = { activities: [], planned: [], recovery: [], goals: [], p
 export function DataProvider({ children }: { children: ReactNode }) {
   const { session } = useAuth();
   const toast = useToast();
-  const [data, setData] = useState<AppData>(EMPTY);
+  const [data, setDataState] = useState<AppData>(EMPTY);
+  // siempre la versión más reciente, para que dos guardados seguidos no se pisen
+  const dataRef = useRef<AppData>(EMPTY);
+  const setData = useCallback((next: AppData | ((d: AppData) => AppData)) => {
+    dataRef.current = typeof next === 'function' ? (next as (d: AppData) => AppData)(dataRef.current) : next;
+    setDataState(dataRef.current);
+  }, []);
   const [status, setStatus] = useState<Status>('loading');
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(0);
@@ -75,7 +81,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       setError('No se pudieron cargar tus datos. Comprueba que el navegador permite el almacenamiento local.');
       setStatus('error');
     }
-  }, [repo, userId, toast, refreshPending]);
+  }, [repo, userId, toast, refreshPending, setData]);
 
   useEffect(() => { reload(); }, [reload]);
 
@@ -88,7 +94,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
 
   const guarded = useCallback(
     async (fn: () => Promise<void>, optimistic: (d: AppData) => AppData) => {
-      const prev = data;
+      const prev = dataRef.current;
       setData(optimistic);
       try {
         await fn();
@@ -100,7 +106,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
         throw e;
       }
     },
-    [data, toast, refreshPending],
+    [setData, toast, refreshPending],
   );
 
   const upsertIn = <T extends { id: string }>(list: T[], item: T) => {
@@ -129,7 +135,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
     saveActivity: saver('activities'),
     deleteActivity: async (id) => {
       // unlink from any planned session that referenced it
-      const linked = data.planned.filter((p) => p.activityId === id);
+      const linked = dataRef.current.planned.filter((p) => p.activityId === id);
       await remover('activities')(id);
       for (const p of linked) await saver('planned')({ ...p, activityId: undefined, status: 'planned' });
     },
@@ -140,7 +146,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
     saveGoal: saver('goals'),
     deleteGoal: remover('goals'),
     updateProfile: async (patch) => {
-      const p = { ...data.profile, ...patch, updatedAt: nowISO() };
+      const p = { ...dataRef.current.profile, ...patch, updatedAt: nowISO() };
       await guarded(() => repo.setProfile(p), (d) => ({ ...d, profile: p }));
     },
     importData: async (d) => {

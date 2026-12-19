@@ -10,7 +10,7 @@ import { nowISO, uid } from '../lib/activity';
 import { formatDistance, distanceUnit, TYPE_LABEL } from '../lib/format';
 import type { PlannedKind, PlannedSession } from '../lib/types';
 
-const KIND_LABEL: Record<PlannedKind, string> = { ...TYPE_LABEL, rest: 'Descanso', mobility: 'Movilidad / fuerza' };
+const KIND_LABEL: Record<PlannedKind, string> = { ...TYPE_LABEL, rest: 'Descanso', mobility: 'Estiramientos' };
 
 export default function CalendarPage() {
   const { planned, activities, profile, savePlanned } = useData();
@@ -138,7 +138,7 @@ export default function CalendarPage() {
                   <button type="button" onClick={() => setSelected(d)} className="w-16 shrink-0 text-left md:w-auto">
                     <p className={cx('text-xs', d === t ? 'font-semibold text-accent-ink' : 'text-muted')}>{WEEKDAYS[i].slice(0, 3)}</p>
                     <p className={cx('tnum text-2xl font-light', d === t && 'text-accent-ink')}>{parseISODate(d).getDate()}</p>
-                    <p className="text-[10.5px] text-faint">{av.available ? `${av.minutes} min` : 'no disp.'}</p>
+                    <p className="text-[10.5px] text-faint">{av.available ? `${av.minutes} min` : av.stretch ? 'estirar' : 'descanso'}</p>
                   </button>
                   <div className="flex flex-1 flex-col gap-1.5">
                     {ps.map((p) => (
@@ -210,7 +210,7 @@ function DayPanel({ date, onClose, onEdit, onNew }: { date: string; onClose: () 
   return (
     <Modal open onClose={onClose} title={formatLongDate(date).replace(/^\w/, (c) => c.toUpperCase())} footer={<Button icon={<IconPlus size={17} />} onClick={onNew}>Añadir sesión</Button>}>
       <p className="mb-4 text-sm text-muted">
-        {av.mode === 'vacation' ? 'Vacaciones' : 'Periodo escolar'} · {av.available ? `${av.minutes} min disponibles` : 'sin disponibilidad habitual'}
+        {av.mode === 'vacation' ? 'Vacaciones' : 'Periodo escolar'} · {av.available ? `${av.minutes} min disponibles` : av.stretch ? 'descanso con estiramientos' : 'día de descanso'}
       </p>
       {!ps.length && !as.length && (
         <div className="rounded-2xl bg-sunken/60 p-4 text-sm">

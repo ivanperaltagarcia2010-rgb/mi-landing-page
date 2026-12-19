@@ -16,6 +16,74 @@ function db(): UseStore {
   return store;
 }
 
+// ── Doble guardado ────────────────────────────────────────────────────────
+// Cada escritura va primero a localStorage (síncrono: sobrevive aunque se
+// cierre la pestaña al instante) y después a IndexedDB. Si IndexedDB falla o
+// llega vacío (navegación privada, borrado parcial), se recupera la copia
+// espejo de localStorage y se vuelve a escribir en IndexedDB.
+const MIRROR = 'rc:m:';
+
+function mirrorValue(name: string, v: unknown): unknown {
+  // los puntos GPS pueden ocupar mucho: el espejo guarda las actividades sin la ruta
+  if (name.endsWith(':activities') && Array.isArray(v)) return v.map(({ track, ...rest }: any) => rest);
+  return v;
+}
+
+export function mirrorWrite(key: string, v: unknown): boolean {
+  try {
+    if (v === undefined) localStorage.removeItem(MIRROR + key);
+    else localStorage.setItem(MIRROR + key, JSON.stringify(mirrorValue(key, v)));
+    return true;
+  } catch {
+    return false; // cuota llena o almacenamiento bloqueado
+  }
+}
+
+export function mirrorRead<T>(key: string): T | undefined {
+  try {
+    const raw = localStorage.getItem(MIRROR + key);
+    return raw ? (JSON.parse(raw) as T) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+async function readKey<T>(key: string): Promise<T | undefined> {
+  let v: T | undefined;
+  let idbOk = true;
+  try { v = (await get(key, db())) as T | undefined; } catch { idbOk = false; }
+  const m = mirrorRead<T>(key);
+  if (v === undefined && m !== undefined) {
+    if (idbOk) set(key, m, db()).catch(() => undefined); // repara IndexedDB
+    return m;
+  }
+  // perfil: si el espejo es más reciente (p. ej. se cerró la app antes de que IndexedDB terminase), gana el espejo
+  if (key.endsWith(':profile') && m && v && String((m as any).updatedAt ?? '') > String((v as any).updatedAt ?? '')) {
+    set(key, m, db()).catch(() => undefined);
+    return m;
+  }
+  return v;
+}
+
+async function writeKey(key: string, v: unknown): Promise<void> {
+  const mirrored = mirrorWrite(key, v);
+  try {
+    await set(key, v, db());
+  } catch (e) {
+    if (!mirrored) throw e; // ni IndexedDB ni localStorage: avisar al usuario
+  }
+}
+
+/** Pide al navegador que no borre los datos de la app bajo presión de espacio. */
+export async function requestPersistentStorage(): Promise<boolean> {
+  try {
+    if (navigator.storage?.persisted && (await navigator.storage.persisted())) return true;
+    return (await navigator.storage?.persist?.()) ?? false;
+  } catch {
+    return false;
+  }
+}
+
 export class LocalStore {
   constructor(readonly scope: string) {}
 
@@ -24,11 +92,11 @@ export class LocalStore {
   }
 
   async getCollection<T extends Item>(name: CollectionName): Promise<T[]> {
-    return ((await get(this.key(name), db())) as T[] | undefined) ?? [];
+    return (await readKey<T[]>(this.key(name))) ?? [];
   }
 
   async setCollection<T extends Item>(name: CollectionName, items: T[]): Promise<void> {
-    await set(this.key(name), items, db());
+    await writeKey(this.key(name), items);
   }
 
   async upsert<T extends Item>(name: CollectionName, item: T): Promise<void> {
@@ -44,11 +112,11 @@ export class LocalStore {
   }
 
   async getProfile(): Promise<Profile> {
-    return normalizeProfile((await get(this.key('profile'), db())) as Partial<Profile> | undefined);
+    return normalizeProfile(await readKey<Partial<Profile>>(this.key('profile')));
   }
 
   async setProfile(p: Profile): Promise<void> {
-    await set(this.key('profile'), p, db());
+    await writeKey(this.key('profile'), p);
   }
 
   async loadAll(): Promise<AppData> {
@@ -75,15 +143,21 @@ export class LocalStore {
   }
 
   async clear(): Promise<void> {
+    try {
+      for (let i = localStorage.length - 1; i >= 0; i--) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith(MIRROR + this.scope + ':')) localStorage.removeItem(k);
+      }
+    } catch { /* ignore */ }
     const all = (await keys(db())) as string[];
     await Promise.all(all.filter((k) => String(k).startsWith(this.scope + ':')).map((k) => del(k, db())));
   }
 
   // generic small values (outbox, flags)
   async getValue<T>(name: string): Promise<T | undefined> {
-    return (await get(this.key(name), db())) as T | undefined;
+    return readKey<T>(this.key(name));
   }
   async setValue<T>(name: string, v: T): Promise<void> {
-    await set(this.key(name), v, db());
+    await writeKey(this.key(name), v);
   }
 }

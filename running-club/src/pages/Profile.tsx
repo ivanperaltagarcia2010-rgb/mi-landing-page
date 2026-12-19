@@ -1,14 +1,15 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useData } from '../state/data';
 import { useAuth } from '../state/auth';
 import { useToast } from '../state/toast';
-import { Badge, Button, Card, ConfirmDialog, Field, IconButton, Input, PageHeader, Segmented, Select, Toggle, cx } from '../components/ui';
+import { Badge, Button, Card, ConfirmDialog, Field, IconButton, Input, PageHeader, Segmented, Select, Toggle } from '../components/ui';
 import { AvailabilityEditor } from '../components/AvailabilityEditor';
 import { IconDownload, IconTrash, IconUpload } from '../components/icons';
 import { backupToJSON, downloadFile, parseBackup } from '../lib/exporters';
 import { formatShortDate, today } from '../lib/dates';
 import { uid } from '../lib/activity';
-import type { AccentName, ActivityType, Experience, Profile as P, ThemeMode, UnitSystem } from '../lib/types';
+import { RUN_DAYS_LABEL, weekPatternFor } from '../lib/defaults';
+import type { ActivityType, Experience, Profile as P, ThemeMode, UnitSystem } from '../lib/types';
 
 function Section({ title, description, children }: { title: string; description?: string; children: ReactNode }) {
   return (
@@ -40,21 +41,67 @@ export default function ProfilePage() {
     try { await updateProfile(patch); toast(msg); } catch { /* handled */ }
   };
 
-  async function savePersonal() {
+  // Datos personales: se guardan solos mientras escribes (y al salir del campo).
+  const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
+  const timer = useRef<number>();
+  const pendingPatch = useRef<Partial<P> | null>(null);
+
+  function validate(d: typeof draft): Partial<P> | null {
     const e: Record<string, string> = {};
-    if (!draft.name.trim()) e.name = 'El nombre es obligatorio.';
+    if (!d.name.trim()) e.name = 'El nombre es obligatorio.';
     const num = (v: string, min: number, max: number, k: string) => {
       if (!v.trim()) return undefined;
       const n = Number(v.replace(',', '.'));
       if (!Number.isFinite(n) || n < min || n > max) { e[k] = `Valor entre ${min} y ${max}.`; return undefined; }
       return n;
     };
-    const age = num(draft.age, 5, 110, 'age');
-    const heightCm = num(draft.height, 100, 240, 'height');
-    const weightKg = num(draft.weight, 25, 250, 'weight');
+    const age = num(d.age, 5, 110, 'age');
+    const heightCm = num(d.height, 100, 240, 'height');
+    const weightKg = num(d.weight, 25, 250, 'weight');
     setErrors(e);
-    if (Object.keys(e).length) return;
-    await save({ name: draft.name.trim(), age, heightCm, weightKg }, 'Datos personales guardados');
+    if (Object.keys(e).length) return null;
+    return { name: d.name.trim(), age, heightCm, weightKg };
+  }
+
+  async function flushPersonal() {
+    window.clearTimeout(timer.current);
+    const patch = pendingPatch.current;
+    if (!patch) return;
+    pendingPatch.current = null;
+    setSaveState('saving');
+    try { await updateProfile(patch); setSaveState('saved'); } catch { setSaveState('error'); }
+  }
+
+  function editPersonal(next: typeof draft) {
+    setDraft(next);
+    const patch = validate(next);
+    window.clearTimeout(timer.current);
+    if (!patch) { pendingPatch.current = null; setSaveState('idle'); return; }
+    pendingPatch.current = patch;
+    setSaveState('saving');
+    timer.current = window.setTimeout(flushPersonal, 600);
+  }
+
+  // si se cambia de página o se cierra la app con un cambio sin guardar, se guarda igualmente
+  const flushRef = useRef(flushPersonal);
+  flushRef.current = flushPersonal;
+  useEffect(() => {
+    const onHide = () => { flushRef.current(); };
+    window.addEventListener('pagehide', onHide);
+    document.addEventListener('visibilitychange', onHide);
+    return () => {
+      window.removeEventListener('pagehide', onHide);
+      document.removeEventListener('visibilitychange', onHide);
+      flushRef.current();
+    };
+  }, []);
+
+  // al cambiar de nivel, la semana se ajusta a lo recomendado para ese nivel
+  async function applyPattern(e: Experience) {
+    await save({ schoolAvailability: weekPatternFor(e, 'school'), vacationAvailability: weekPatternFor(e, 'vacation') }, 'Semana ajustada a tu nivel');
+  }
+  async function changeExperience(e: Experience) {
+    await save({ experience: e, schoolAvailability: weekPatternFor(e, 'school'), vacationAvailability: weekPatternFor(e, 'vacation') }, 'Nivel guardado · semana ajustada');
   }
 
   async function addVacation() {
@@ -87,23 +134,26 @@ export default function ProfilePage() {
       <PageHeader eyebrow="Perfil" title="Tu perfil" subtitle="Todos tus datos son editables y privados." />
       <div className="space-y-6">
         <Section title="Datos personales" description="La altura y el peso son opcionales. El peso solo se usa para estimar calorías.">
-          <Field label="Nombre" htmlFor="pr-name" error={errors.name}><Input id="pr-name" value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} maxLength={40} invalid={!!errors.name} /></Field>
+          <Field label="Nombre" htmlFor="pr-name" error={errors.name}><Input id="pr-name" value={draft.name} onChange={(e) => editPersonal({ ...draft, name: e.target.value })} onBlur={flushPersonal} maxLength={40} autoComplete="given-name" invalid={!!errors.name} /></Field>
           <div className="grid grid-cols-3 gap-4">
-            <Field label="Edad" htmlFor="pr-age" error={errors.age} optional><Input id="pr-age" inputMode="numeric" value={draft.age} onChange={(e) => setDraft({ ...draft, age: e.target.value })} invalid={!!errors.age} /></Field>
-            <Field label="Altura" htmlFor="pr-h" error={errors.height} optional><Input id="pr-h" inputMode="numeric" value={draft.height} onChange={(e) => setDraft({ ...draft, height: e.target.value })} suffix="cm" invalid={!!errors.height} /></Field>
-            <Field label="Peso" htmlFor="pr-w" error={errors.weight} optional><Input id="pr-w" inputMode="decimal" value={draft.weight} onChange={(e) => setDraft({ ...draft, weight: e.target.value })} suffix="kg" invalid={!!errors.weight} /></Field>
+            <Field label="Edad" htmlFor="pr-age" error={errors.age} optional><Input id="pr-age" inputMode="numeric" value={draft.age} onChange={(e) => editPersonal({ ...draft, age: e.target.value })} onBlur={flushPersonal} invalid={!!errors.age} /></Field>
+            <Field label="Altura" htmlFor="pr-h" error={errors.height} optional><Input id="pr-h" inputMode="numeric" value={draft.height} onChange={(e) => editPersonal({ ...draft, height: e.target.value })} onBlur={flushPersonal} suffix="cm" invalid={!!errors.height} /></Field>
+            <Field label="Peso" htmlFor="pr-w" error={errors.weight} optional><Input id="pr-w" inputMode="decimal" value={draft.weight} onChange={(e) => editPersonal({ ...draft, weight: e.target.value })} onBlur={flushPersonal} suffix="kg" invalid={!!errors.weight} /></Field>
           </div>
-          <Button onClick={savePersonal}>Guardar datos</Button>
+          <p className="text-sm text-muted" role="status" aria-live="polite" data-testid="save-state">
+            {saveState === 'saving' ? 'Guardando…' : saveState === 'saved' ? <span className="text-ink">✓ Guardado en este dispositivo</span> : saveState === 'error' ? <span className="text-danger">No se pudo guardar. Inténtalo de nuevo.</span> : 'Los cambios se guardan automáticamente.'}
+          </p>
         </Section>
 
         <Section title="Preferencias de entrenamiento" description="Tu entrenador parte de aquí cuando aún no hay suficientes datos.">
           <Field label="Experiencia" htmlFor="pr-exp">
-            <Select id="pr-exp" value={profile.experience} onChange={(e) => save({ experience: e.target.value as Experience })}>
+            <Select id="pr-exp" value={profile.experience} onChange={(e) => changeExperience(e.target.value as Experience)}>
               <option value="new">Empiezo de cero</option>
-              <option value="returning">Vuelvo a correr</option>
+              <option value="returning">Vuelvo a correr / integrando el hábito</option>
               <option value="regular">Corro con regularidad</option>
             </Select>
           </Field>
+          <p className="-mt-2 text-[13px] text-muted">{RUN_DAYS_LABEL[profile.experience]}</p>
           <Field label="Tipo de sesión preferido">
             <Segmented<ActivityType> value={profile.preferredType} onChange={(v) => save({ preferredType: v })} className="w-full" options={[{ value: 'run', label: 'Carrera' }, { value: 'run_walk', label: 'Combinada' }, { value: 'walk', label: 'Caminata' }]} />
           </Field>
@@ -117,12 +167,13 @@ export default function ProfilePage() {
           </Field>
         </Section>
 
-        <Section title="Disponibilidad semanal" description="Periodo escolar: poco tiempo entre semana, fines de semana como días principales. Vacaciones: más días, con aumento progresivo.">
+        <Section title="Tu semana" description="Elige qué días corres, cuáles estiras y cuáles descansas. Tienes una semana para el periodo escolar y otra para vacaciones. Se guarda al momento.">
           <Segmented value={availTab} onChange={setAvailTab} options={[{ value: 'school', label: 'Periodo escolar' }, { value: 'vacation', label: 'Vacaciones' }]} />
           <AvailabilityEditor
             value={availTab === 'school' ? profile.schoolAvailability : profile.vacationAvailability}
-            onChange={(v) => updateProfile(availTab === 'school' ? { schoolAvailability: v } : { vacationAvailability: v })}
+            onChange={(v) => updateProfile(availTab === 'school' ? { schoolAvailability: v } : { vacationAvailability: v }).catch(() => undefined)}
           />
+          <Button variant="secondary" size="sm" onClick={() => applyPattern(profile.experience)}>Usar la semana recomendada para mi nivel</Button>
           <div className="border-t border-line/70 pt-5">
             <p className="mb-3 text-[13px] font-medium">Periodos de vacaciones</p>
             {profile.vacations.length ? (
@@ -151,15 +202,6 @@ export default function ProfilePage() {
           </Field>
           <Field label="Tema">
             <Segmented<ThemeMode> value={profile.theme} onChange={(v) => save({ theme: v })} options={[{ value: 'light', label: 'Claro' }, { value: 'dark', label: 'Oscuro' }, { value: 'system', label: 'Sistema' }]} />
-          </Field>
-          <Field label="Color de acento">
-            <div className="flex gap-3">
-              {([['rose', 'Rosa empolvado', '#D27585'], ['sand', 'Arena', '#A8835A'], ['sage', 'Salvia', '#6E8E72']] as Array<[AccentName, string, string]>).map(([k, l, hex]) => (
-                <button key={k} type="button" onClick={() => save({ accent: k })} aria-pressed={profile.accent === k} className={cx('flex items-center gap-2 rounded-full border px-3 py-1.5 text-sm transition-all', profile.accent === k ? 'border-ink' : 'border-line text-muted')}>
-                  <span className="h-4 w-4 rounded-full" style={{ background: hex }} /> {l}
-                </button>
-              ))}
-            </div>
           </Field>
           <Toggle checked={profile.reduceMotion} onChange={(v) => save({ reduceMotion: v })} label="Reducir animaciones" />
           <Toggle checked={profile.estimateCalories} onChange={(v) => save({ estimateCalories: v })} label="Estimar calorías" description={profile.weightKg ? 'Estimación aproximada a partir de tu peso y la distancia. Siempre se muestra como estimación.' : 'Requiere indicar tu peso en Datos personales.'} />

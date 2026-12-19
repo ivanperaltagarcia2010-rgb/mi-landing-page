@@ -94,6 +94,17 @@ const COOLDOWN = 5;
 
 // ── Availability ──────────────────────────────────────────────
 
+/** Rutina suave de 15′ para los días de descanso con estiramientos. */
+export const STRETCH_ROUTINE: Step[] = [
+  { label: '3′ movilidad', detail: 'Círculos de tobillos, rodillas y cadera; balanceos suaves de piernas.' },
+  { label: '2′ gemelos', detail: '30″ por pierna contra una pared, rodilla estirada y luego flexionada.' },
+  { label: '2′ isquiotibiales', detail: 'Sentado, pierna estirada, inclínate desde la cadera con la espalda larga. 30″ por pierna.' },
+  { label: '2′ cuádriceps', detail: 'De pie, talón hacia el glúteo, rodillas juntas. 30″ por pierna.' },
+  { label: '2′ flexores de cadera', detail: 'Zancada con la rodilla de atrás apoyada, pelvis hacia delante. 30″ por lado.' },
+  { label: '2′ glúteo', detail: 'Tumbado, tobillo sobre la rodilla contraria y acerca la pierna. 30″ por lado.' },
+  { label: '2′ respiración', detail: 'Tumbado boca arriba, respiraciones lentas y profundas.' },
+];
+
 export function isVacation(profile: Profile, date: string): boolean {
   return profile.vacations.some((v) => isBetween(date, v.start, v.end));
 }
@@ -304,6 +315,23 @@ export function recommend(input: CoachInput): Recommendation {
     };
   }
 
+  // 2a ─ Día de descanso con estiramientos (elegido en tu semana).
+  if (input.minutesOverride == null && !avail.available && avail.stretch) {
+    return {
+      ...base,
+      kind: 'mobility',
+      title: 'Descanso y estiramientos',
+      durationMin: 15,
+      intensity: 'rest',
+      steps: STRETCH_ROUTINE,
+      why: [
+        'Hoy es tu día de descanso: no se corre.',
+        'Unos estiramientos suaves ayudan a soltar la musculatura de la semana y a notar cómo está tu cuerpo.',
+      ],
+      cautions: ['Estira sin rebotes y sin llegar al dolor: tensión agradable, nunca pinchazo.'],
+    };
+  }
+
   // 2 ─ Not available today.
   if (available < 15) {
     const next = nextAvailableDay(profile, addDays(ref, 1));
@@ -482,26 +510,24 @@ export function generateWeekPlan(input: CoachInput & { weekStart: string; existi
   const { status } = coachStatus({ ...input, date: ref });
   const lvl = currentLevel(profile, activities, ref);
 
-  // recent habit: average sessions/week over the last 4 complete weeks
-  const recent = filterActivities(activities, { from: addDays(startOfWeek(ref), -28), to: addDays(startOfWeek(ref), -1) });
-  const habit = recent.length / 4;
+  // Los días de carrera los eliges tú en tu semana (según tu nivel). El
+  // entrenador los respeta, pero con límites de seguridad por experiencia.
   const vacationDays = days.filter((d) => isVacation(profile, d)).length;
   const isVacationWeek = vacationDays >= 4;
-  const cap = profile.experience === 'new' ? 3 : profile.experience === 'returning' ? 4 : 5;
-  let target = isVacationWeek ? Math.round(habit) + 1 : Math.max(2, Math.round(habit));
-  if (habit === 0) target = isVacationWeek ? 3 : 2;
-  target = Math.min(target, cap);
+  const cap = profile.experience === 'new' ? 3 : profile.experience === 'returning' ? 4 : 6;
+
+  const future = days.filter((d) => d >= ref && !userDays.has(d)).map((d) => ({ date: d, ...availabilityFor(profile, d) }));
+  const runDays = future.filter((d) => d.available && d.minutes >= 15);
+  const stretchDays = future.filter((d) => !d.available && d.stretch);
+
+  let target = Math.min(runDays.length, cap);
   if (status === 'tired' || status === 'alert') {
-    target = Math.max(1, Math.min(target, Math.round(habit)) - 1);
-    notes.push('Hemos reducido la semana porque hay señales de fatiga o molestias.');
+    target = Math.max(0, target - 1);
+    notes.push('Hemos reducido la semana porque hay señales de fatiga o molestias: un día de carrera pasa a ser caminata suave.');
   }
 
-  const candidates = days
-    .filter((d) => d >= ref && !userDays.has(d))
-    .map((d) => ({ date: d, ...availabilityFor(profile, d) }))
-    .filter((d) => d.available && d.minutes >= 15)
-    .sort((a, b) => b.minutes - a.minutes || weekdayIndex(b.date) - weekdayIndex(a.date));
-
+  // prioridad: días con más tiempo; en empate, los del final de la semana
+  const candidates = runDays.slice().sort((a, b) => b.minutes - a.minutes || weekdayIndex(b.date) - weekdayIndex(a.date));
   const avoidConsecutive = lvl.level <= 7 || profile.experience !== 'regular';
   const chosen: typeof candidates = [];
   for (const c of candidates) {
@@ -509,18 +535,15 @@ export function generateWeekPlan(input: CoachInput & { weekStart: string; existi
     if (avoidConsecutive && chosen.some((x) => Math.abs(daysBetween(x.date, c.date)) === 1)) continue;
     chosen.push(c);
   }
-  // if spacing rules left us short, allow back-to-back walking days
-  const walkFill: typeof candidates = [];
-  for (const c of candidates) {
-    if (chosen.length + walkFill.length >= target) break;
-    if (!chosen.includes(c)) walkFill.push(c);
-  }
+  // el resto de días marcados para correr: caminata activa (nunca más carga de la cuenta)
+  const walkFill = candidates.filter((c) => !chosen.includes(c));
   chosen.sort((a, b) => a.date.localeCompare(b.date));
 
+  const tooMany = runDays.length > cap;
   notes.push(
-    isVacationWeek
-      ? `Semana de vacaciones: ${target} sesiones, como mucho una más que tu hábito reciente (${habit.toFixed(1)}/semana).`
-      : `Periodo escolar: ${target} sesiones centradas en tus días con más tiempo${chosen.some((c) => weekdayIndex(c.date) >= 5) ? ' (fin de semana)' : ''}.`,
+    `${runDays.length} días marcados para correr${isVacationWeek ? ' (vacaciones)' : ''}: ${chosen.length} de carrera` +
+      (walkFill.length ? ` y ${walkFill.length} de caminata activa${tooMany ? ` (con tu experiencia, como mucho ${cap} días de carrera a la semana)` : ' (para no correr días seguidos todavía)'}` : '') +
+      (stretchDays.length ? ` · ${stretchDays.length} de estiramientos.` : '.'),
   );
   notes.push(`Nivel de base aeróbica actual: ${lvl.level}/${MAX_LEVEL}. ${lvl.reason}`);
 
@@ -550,8 +573,11 @@ export function generateWeekPlan(input: CoachInput & { weekStart: string; existi
   for (const c of walkFill) {
     drafts.push({ date: c.date, kind: 'walk', title: 'Caminata activa', description: 'Caminata a paso ágil, respiración cómoda', targetDurationMin: Math.min(30, c.minutes) });
   }
+  for (const c of stretchDays) {
+    drafts.push({ date: c.date, kind: 'mobility', title: 'Descanso y estiramientos', description: STRETCH_ROUTINE.map((x) => x.label).join(' · '), targetDurationMin: 15 });
+  }
   drafts.sort((a, b) => a.date.localeCompare(b.date));
-  if (!drafts.length) notes.push('No hay días disponibles en esta semana según tu perfil (o ya han pasado).');
+  if (!drafts.length) notes.push('No hay días de carrera en esta semana según tu perfil (o ya han pasado).');
   return { drafts, notes };
 }
 

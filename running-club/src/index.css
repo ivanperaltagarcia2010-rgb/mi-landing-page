@@ -16,47 +16,50 @@
 @tailwind utilities;
 
 /* ── Theme tokens (RGB triplets so Tailwind can apply alpha) ─────────── */
+/* Paleta de marca: blanco, negro y rojo. */
 :root {
-  --canvas: 250 247 242;     /* blanco roto */
+  --canvas: 250 250 250;     /* blanco */
   --surface: 255 255 255;
-  --sunken: 244 239 232;     /* nude */
-  --line: 233 226 217;
-  --ink: 46 41 37;           /* gris cálido profundo */
-  --muted: 122 112 104;
-  --faint: 167 157 147;
-  --sand: 214 196 174;
-  --sage: 110 142 114;
-  --warn: 176 122 52;
-  --danger: 178 74 74;
-  --shadow: 70 50 35;
-  /* chart series — validated with the dataviz validator (light surface) */
-  --series-run: 210 117 133;
-  --series-walk: 61 106 166;
+  --sunken: 243 243 243;
+  --line: 229 229 229;
+  --ink: 10 10 10;           /* negro */
+  --muted: 107 107 107;
+  --faint: 163 163 163;
+  --sand: 212 212 212;       /* tinte neutro (vacaciones) */
+  --sage: 10 10 10;          /* "bien / completado" → negro */
+  --warn: 179 20 28;         /* aviso → rojo oscuro */
+  --danger: 200 16 24;
+  --shadow: 0 0 0;
+  --accent: 215 38 46;       /* rojo */
+  --accent-soft: 253 236 236;
+  --accent-ink: 179 20 28;
+  /* chart series: rojo + negro. Separación CVD/visión normal y contraste
+     validados; el gris es una decisión de marca (sin croma). */
+  --series-run: 215 38 46;
+  --series-walk: 38 38 38;
   color-scheme: light;
 }
 
-/* accent palettes (preferencias visuales) */
-:root, [data-accent='rose'] { --accent: 210 117 133; --accent-soft: 246 230 230; --accent-ink: 150 72 88; }
-[data-accent='sand'] { --accent: 168 131 90; --accent-soft: 240 230 216; --accent-ink: 120 88 52; }
-[data-accent='sage'] { --accent: 110 142 114; --accent-soft: 226 236 225; --accent-ink: 70 100 74; }
-
 .dark {
-  --canvas: 26 23 21;
-  --surface: 34 30 27;
-  --sunken: 42 37 34;
-  --line: 58 51 46;
-  --ink: 242 236 230;
-  --muted: 179 168 158;
-  --faint: 133 121 111;
-  --sand: 120 104 88;
+  --canvas: 10 10 10;
+  --surface: 20 20 20;
+  --sunken: 28 28 28;
+  --line: 44 44 44;
+  --ink: 245 245 245;
+  --muted: 163 163 163;
+  --faint: 115 115 115;
+  --sand: 82 82 82;
+  --sage: 245 245 245;
+  --warn: 248 113 113;
+  --danger: 239 68 68;
   --shadow: 0 0 0;
-  --series-run: 208 118 134;
-  --series-walk: 95 143 214;
+  --accent: 239 68 68;
+  --accent-soft: 64 18 20;
+  --accent-ink: 252 129 129;
+  --series-run: 239 68 68;
+  --series-walk: 212 212 212;
   color-scheme: dark;
 }
-.dark[data-accent='rose'] { --accent: 208 118 134; --accent-soft: 68 44 48; --accent-ink: 236 170 180; }
-.dark[data-accent='sand'] { --accent: 196 154 108; --accent-soft: 64 52 40; --accent-ink: 226 196 160; }
-.dark[data-accent='sage'] { --accent: 134 169 138; --accent-soft: 44 58 46; --accent-ink: 176 206 178; }
 
 @layer base {
   html { -webkit-tap-highlight-color: transparent; }
@@ -97,7 +100,7 @@
 
 /* Leaflet tone-down to match the palette */
 .leaflet-container { background: rgb(var(--sunken)); font-family: inherit; }
-.dark .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(0.85) contrast(0.9) saturate(0.4); }
+.dark .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(0.8) contrast(0.9) saturate(0); }
 .leaflet-control-attribution { font-size: 10px !important; background: rgb(var(--surface) / 0.8) !important; color: rgb(var(--muted)) !important; }
 .leaflet-control-attribution a { color: rgb(var(--muted)) !important; }
 

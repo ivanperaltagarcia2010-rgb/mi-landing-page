@@ -140,8 +140,11 @@ export type AccentName = 'rose' | 'sand' | 'sage';
 
 /** Availability for one weekday (0 = Monday … 6 = Sunday) */
 export interface DayAvailability {
+  /** día de correr */
   available: boolean;
   minutes: number;
+  /** si no se corre: día de descanso con estiramientos / movilidad */
+  stretch?: boolean;
 }
 
 export interface VacationPeriod {

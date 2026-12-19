@@ -179,7 +179,7 @@ function NextCard({ rec, nextPlanned, coachDay }: { rec: ReturnType<typeof recom
             <>
               <h2 className="display text-3xl">{nextPlanned!.title}</h2>
               <p className="mt-1 text-sm text-muted">
-                {relativeDay(nextPlanned!.date)} · {TYPE_LABEL[nextPlanned!.kind as keyof typeof TYPE_LABEL] ?? 'Movilidad'}
+                {relativeDay(nextPlanned!.date)} · {TYPE_LABEL[nextPlanned!.kind as keyof typeof TYPE_LABEL] ?? 'Estiramientos'}
                 {nextPlanned!.targetDurationMin ? ` · ${nextPlanned!.targetDurationMin} min` : ''}
               </p>
               {nextPlanned!.description && <p className="mt-2 text-sm text-muted">{nextPlanned!.description}</p>}
@@ -197,7 +197,7 @@ function NextCard({ rec, nextPlanned, coachDay }: { rec: ReturnType<typeof recom
         </div>
         <div className="flex gap-2">
           <Link to="/entrenador"><Button variant="secondary">Por qué <IconChevronRight size={16} /></Button></Link>
-          {(usePlan ? nextPlanned!.date === today() : rec.kind !== 'rest' && rec.date === today()) && (
+          {(usePlan ? nextPlanned!.date === today() && nextPlanned!.kind !== 'mobility' : rec.kind !== 'rest' && rec.kind !== 'mobility' && rec.date === today()) && (
             <Link to={usePlan ? `/entrenar?plan=${nextPlanned!.id}` : `/entrenar?tipo=${rec.kind}`}><Button icon={<IconPlay size={18} />}>Empezar</Button></Link>
           )}
         </div>

@@ -74,7 +74,7 @@ Para actualizarla tras cambiar el código: `npm run build:pages` y sube los camb
 | **Calendario** | Vista semana/mes, periodos escolar/vacaciones, crear/editar/eliminar sesiones, arrastrar para cambiar de día, marcar completada/omitida, días de descanso |
 | **Recuperación** | Sueño, descanso, fatiga, pesadez de piernas, molestias, energía, dolor → índice de recuperación e historial |
 | **Objetivos** | Objetivos medibles con progreso calculado de tus datos y logros tranquilos, sin competición |
-| **Perfil** | Datos personales, preferencias, disponibilidad escolar/vacaciones, periodos de vacaciones, unidades km/mi, tema claro/oscuro, color de acento, animaciones, cuenta, copia de seguridad y borrado de datos |
+| **Perfil** | Datos personales (guardado automático), nivel, semana de correr / estirar / descanso según tu nivel (escolar y vacaciones), periodos de vacaciones, unidades km/mi, tema claro/oscuro, animaciones, cuenta, copia de seguridad y borrado de datos |
 
 ### Cómo decide el entrenador (`src/lib/coach.ts`)
 
@@ -134,3 +134,11 @@ supabase/schema.sql      Tablas + políticas RLS
 - Puedes exportar o borrar todos tus datos desde **Perfil**.
 
 Las recomendaciones del entrenador son orientativas y no sustituyen el consejo de un profesional sanitario.
+
+## Guardado de datos
+
+Cada cambio se guarda al momento en **dos sitios del navegador**: IndexedDB (principal, incluye las rutas GPS) y una copia espejo en localStorage (sin las rutas). Si IndexedDB se borra o falla, la app recupera los datos de la copia. Además pide al navegador almacenamiento persistente para que no los elimine por falta de espacio. En iPhone, la app instalada en la pantalla de inicio guarda sus datos aparte de Safari. Para cambiar de móvil, usa *Perfil › Exportar copia* o activa Supabase.
+
+## Mapa
+
+El mapa usa OpenStreetMap (teselas CARTO, con cambio automático a las de OpenStreetMap si no cargan). No es Google Maps y no necesita clave API. Al dar permiso de ubicación verás un punto rojo con un círculo de precisión. Si el círculo es muy grande en iPhone, activa *Ubicación exacta* para Safari.

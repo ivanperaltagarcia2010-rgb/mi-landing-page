@@ -1,26 +1,52 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useData } from '../state/data';
 import { Button, Field, Input, Segmented, cx } from '../components/ui';
 import { AvailabilityEditor } from '../components/AvailabilityEditor';
+import { RUN_DAYS_LABEL, weekPatternFor } from '../lib/defaults';
 import type { ActivityType, Experience, Profile } from '../lib/types';
+
+const DRAFT_KEY = 'rc:onboarding-draft';
 
 const EXPERIENCE: Array<{ value: Experience; title: string; text: string }> = [
   { value: 'new', title: 'Empiezo de cero', text: 'Nunca he corrido con regularidad.' },
-  { value: 'returning', title: 'Vuelvo a correr', text: 'Corría antes y quiero recuperar el hábito.' },
+  { value: 'returning', title: 'Vuelvo a correr', text: 'Estoy integrando el hábito o lo estoy recuperando.' },
   { value: 'regular', title: 'Corro con regularidad', text: 'Ya corro 20–30 minutos seguidos sin problema.' },
 ];
 
 export default function Onboarding() {
   const { profile, updateProfile } = useData();
-  const [step, setStep] = useState(0);
-  const [p, setP] = useState<Profile>(profile);
+  const [step, setStep] = useState(() => {
+    try { return Math.min(2, Number(JSON.parse(localStorage.getItem(DRAFT_KEY) ?? 'null')?.step) || 0); } catch { return 0; }
+  });
+  // borrador guardado al momento: si se cierra la app a mitad, no se pierde lo escrito
+  const [p, setP] = useState<Profile>(() => {
+    try {
+      const d = JSON.parse(localStorage.getItem(DRAFT_KEY) ?? 'null');
+      if (d && typeof d === 'object') return { ...profile, ...d.p };
+    } catch { /* ignore */ }
+    return profile;
+  });
+
   const [nameError, setNameError] = useState('');
   const [busy, setBusy] = useState(false);
   const patch = (x: Partial<Profile>) => setP((v) => ({ ...v, ...x }));
+  useEffect(() => {
+    try { localStorage.setItem(DRAFT_KEY, JSON.stringify({ p, step })); } catch { /* ignore */ }
+  }, [p, step]);
+  const chooseExperience = (e: Experience) =>
+    patch({
+      experience: e,
+      preferredType: e === 'regular' ? 'run' : 'run_walk',
+      schoolAvailability: weekPatternFor(e, 'school'),
+      vacationAvailability: weekPatternFor(e, 'vacation'),
+    });
 
   async function finish() {
     setBusy(true);
-    try { await updateProfile({ ...p, onboarded: true }); } catch { setBusy(false); }
+    try {
+      await updateProfile({ ...p, name: p.name.trim(), onboarded: true });
+      try { localStorage.removeItem(DRAFT_KEY); } catch { /* ignore */ }
+    } catch { setBusy(false); }
   }
 
   const steps = [
@@ -34,9 +60,10 @@ export default function Onboarding() {
     </div>,
     <div key="1" className="space-y-3">
       {EXPERIENCE.map((e) => (
-        <button key={e.value} type="button" onClick={() => patch({ experience: e.value, preferredType: e.value === 'regular' ? 'run' : 'run_walk' })} className={cx('w-full rounded-2xl border p-4 text-left transition-all', p.experience === e.value ? 'border-ink bg-surface shadow-soft' : 'border-line hover:border-faint')}>
+        <button key={e.value} type="button" onClick={() => chooseExperience(e.value)} aria-pressed={p.experience === e.value} className={cx('w-full rounded-2xl border p-4 text-left transition-all', p.experience === e.value ? 'border-ink bg-surface shadow-soft' : 'border-line hover:border-faint')}>
           <p className="font-medium">{e.title}</p>
           <p className="mt-0.5 text-sm text-muted">{e.text}</p>
+          {p.experience === e.value && <p className="mt-2 text-[13px] text-accent-ink">{RUN_DAYS_LABEL[e.value]}</p>}
         </button>
       ))}
       <div className="pt-2">
@@ -45,12 +72,14 @@ export default function Onboarding() {
       </div>
     </div>,
     <div key="2">
-      <p className="mb-3 text-sm text-muted">Periodo escolar: ¿qué días puedes entrenar y cuánto tiempo? Los fines de semana suelen ser tus días principales.</p>
+      <p className="mb-3 text-sm text-muted">
+        Te proponemos esta semana según tu nivel. Cambia cualquier día: <span className="text-ink">Correr</span>, <span className="text-ink">Estirar</span> o <span className="text-ink">Descanso</span>, y ajusta los minutos que tienes.
+      </p>
       <AvailabilityEditor value={p.schoolAvailability} onChange={(v) => patch({ schoolAvailability: v })} />
-      <p className="mt-4 text-xs text-muted">La disponibilidad de vacaciones y sus fechas se configuran en tu perfil.</p>
+      <p className="mt-4 text-xs text-muted">Para vacaciones se usa la misma semana con algo más de tiempo; puedes cambiarla, junto con sus fechas, en tu perfil.</p>
     </div>,
   ];
-  const titles = ['Empecemos', 'Tu punto de partida', 'Tu disponibilidad'];
+  const titles = ['Empecemos', 'Tu punto de partida', 'Tu semana'];
 
   return (
     <div className="flex min-h-dvh items-center justify-center px-5 py-10">

@@ -107,9 +107,23 @@ function Setup({ s }: { s: LiveState }) {
               <IconLocate size={18} className="text-muted" />
               <Badge tone={gps.tone}>{gps.label}</Badge>
               {s.lastAccuracy != null && <span className="tnum text-xs text-muted">± {Math.round(s.lastAccuracy)} m</span>}
-              {s.gps === 'denied' && <p className="w-full text-xs text-muted">Activa la ubicación para este sitio en los ajustes del navegador y recarga la página. También puedes entrenar sin GPS.</p>}
+              {s.gps === 'denied' && (
+                <div className="w-full space-y-1 text-xs text-muted">
+                  <p>El navegador tiene bloqueada la ubicación para esta web. Para verte en el mapa:</p>
+                  <p><span className="text-ink">iPhone:</span> Ajustes › Privacidad › Localización › Safari: «Al usar la app» y «Ubicación exacta». Luego, en Safari, «aA» › Ajustes del sitio web › Ubicación › Permitir.</p>
+                  <p><span className="text-ink">Android (Chrome):</span> toca el candado junto a la dirección › Permisos › Ubicación › Permitir, y activa la ubicación del móvil.</p>
+                  <p>Después recarga la página. También puedes entrenar sin GPS.</p>
+                </div>
+              )}
               {s.gps === 'unavailable' && <p className="w-full text-xs text-muted">{window.isSecureContext ? 'Este dispositivo o navegador no ofrece geolocalización.' : 'La geolocalización requiere HTTPS.'} Puedes entrenar sin GPS.</p>}
               {s.gps === 'searching' && <p className="w-full text-xs text-muted">Sal al exterior, lejos de edificios altos, y espera unos segundos a que la señal sea precisa.</p>}
+              {s.here && s.here.acc > 100 && <p className="w-full text-xs text-muted">Tu posición es muy aproximada (± {Math.round(s.here.acc)} m). En iPhone, revisa que esté activada la <span className="text-ink">Ubicación exacta</span> para Safari (Ajustes › Privacidad › Localización › Safari).</p>}
+            </div>
+          )}
+          {s.useGps && s.here && <RouteMap track={[]} here={s.here} className="h-60 border border-line" />}
+          {s.useGps && !s.here && (s.gps === 'requesting' || s.gps === 'searching') && (
+            <div className="flex h-24 items-center justify-center gap-2 rounded-2xl border border-dashed border-line text-sm text-muted">
+              <IconLocate size={16} /> Buscando tu posición…
             </div>
           )}
           <Button size="lg" className="h-14 w-full text-base" icon={<IconPlay size={22} />} onClick={() => tracker.start()}>
@@ -209,7 +223,7 @@ function Live({ s }: { s: LiveState }) {
       {s.useGps && (
         <div className="mt-4">
           <button type="button" className="mb-2 text-xs text-muted hover:text-ink" onClick={() => setShowMap((v) => !v)}>{showMap ? 'Ocultar mapa' : 'Mostrar mapa'}</button>
-          {showMap && (s.points.length ? <RouteMap track={s.points} live className="h-64 border border-line" /> : <div className="flex h-24 items-center justify-center rounded-2xl border border-dashed border-line text-sm text-muted">El recorrido aparecerá cuando haya señal GPS precisa.</div>)}
+          {showMap && (s.points.length || s.here ? <RouteMap track={s.points} here={s.here} live className="h-64 border border-line" /> : <div className="flex h-24 items-center justify-center rounded-2xl border border-dashed border-line text-sm text-muted">El recorrido aparecerá cuando haya señal GPS precisa.</div>)}
         </div>
       )}
 

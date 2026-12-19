@@ -1,4 +1,4 @@
-import { defaultProfile } from '../defaults';
+import { DEFAULT_SCHOOL, DEFAULT_VACATION, defaultProfile } from '../defaults';
 import type { Activity, Profile, RecoveryLog, TrackPoint } from '../types';
 
 let n = 0;
@@ -11,7 +11,8 @@ export function act(p: Partial<Activity>): Activity {
 }
 
 export function profile(p: Partial<Profile> = {}): Profile {
-  return { ...defaultProfile(), onboarded: true, ...p };
+  // tablas fijas (fin de semana como días principales) para que los tests no dependan del patrón por defecto
+  return { ...defaultProfile(), schoolAvailability: DEFAULT_SCHOOL, vacationAvailability: DEFAULT_VACATION, onboarded: true, ...p };
 }
 
 export function rec(p: Partial<RecoveryLog>): RecoveryLog {

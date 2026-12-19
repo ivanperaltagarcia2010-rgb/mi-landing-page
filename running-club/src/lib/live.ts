@@ -33,6 +33,8 @@ export interface LiveState {
   nextIsSeg: boolean;
   gps: GpsState;
   lastAccuracy: number | null;
+  /** última posición conocida (aunque no se esté grabando), para mostrar "dónde estoy" en el mapa */
+  here: { lat: number; lon: number; acc: number; t: number } | null;
   /** run/walk segments for combined sessions */
   mode: 'run' | 'walk';
   modeSinceActiveMs: number;
@@ -45,7 +47,7 @@ const KEY = 'rc:live-session';
 function initial(): LiveState {
   return {
     status: 'idle', type: 'run', useGps: true, startedAt: null, endedAt: null, accMs: 0, runningSince: null,
-    points: [], nextIsSeg: false, gps: 'off', lastAccuracy: null, mode: 'run', modeSinceActiveMs: 0, segments: [], wakeLock: 'off',
+    points: [], nextIsSeg: false, gps: 'off', lastAccuracy: null, here: null, mode: 'run', modeSinceActiveMs: 0, segments: [], wakeLock: 'off',
   };
 }
 
@@ -145,7 +147,7 @@ export class LiveTracker {
 
   start() {
     const now = Date.now();
-    this.set({ ...initial(), type: this.state.type, useGps: this.state.useGps, plannedSessionId: this.state.plannedSessionId, status: 'running', startedAt: now, runningSince: now, mode: this.state.type === 'walk' ? 'walk' : 'run' }, true);
+    this.set({ ...initial(), type: this.state.type, useGps: this.state.useGps, plannedSessionId: this.state.plannedSessionId, gps: this.state.gps, lastAccuracy: this.state.lastAccuracy, here: this.state.here, status: 'running', startedAt: now, runningSince: now, mode: this.state.type === 'walk' ? 'walk' : 'run' }, true);
     if (this.state.useGps) this.startGps();
     this.acquireWakeLock();
   }
@@ -192,7 +194,7 @@ export class LiveTracker {
   reset() {
     this.stopGps();
     this.releaseWakeLock();
-    this.state = { ...initial(), type: this.state.type, useGps: this.state.useGps };
+    this.state = { ...initial(), type: this.state.type, useGps: this.state.useGps, here: this.state.here };
     localStorage.removeItem(KEY);
     this.listeners.forEach((l) => l());
   }
@@ -204,6 +206,13 @@ export class LiveTracker {
     if (!window.isSecureContext) { this.set({ gps: 'unavailable' }); return; }
     if (this.watchId != null) return;
     this.set({ gps: 'requesting' });
+    // posición rápida (aunque sea aproximada) para poder enseñarte en el mapa al momento;
+    // el seguimiento de alta precisión de abajo la irá afinando
+    navigator.geolocation.getCurrentPosition(
+      (pos) => { if (!this.state.here) this.setHere(pos); },
+      () => undefined,
+      { enableHighAccuracy: false, maximumAge: 120_000, timeout: 10_000 },
+    );
     this.watchId = navigator.geolocation.watchPosition(this.onPosition, this.onGpsError, {
       enableHighAccuracy: true,
       maximumAge: 0,
@@ -226,10 +235,18 @@ export class LiveTracker {
     if (this.state.status === 'idle') this.stopGps();
   }
 
+  private setHere(pos: GeolocationPosition) {
+    const { latitude: lat, longitude: lon, accuracy: acc } = pos.coords;
+    if (!Number.isFinite(lat) || !Number.isFinite(lon)) return;
+    const gps: GpsState = this.state.gps === 'requesting' || this.state.gps === 'off' ? (acc <= 20 ? 'ok' : acc <= 35 ? 'weak' : 'searching') : this.state.gps;
+    this.set({ here: { lat, lon, acc, t: pos.timestamp || Date.now() }, gps, lastAccuracy: acc });
+  }
+
   private onPosition = (pos: GeolocationPosition) => {
     const acc = pos.coords.accuracy;
-    const s = this.state;
     const gps: GpsState = acc <= 20 ? 'ok' : acc <= 35 ? 'weak' : 'searching';
+    this.setHere(pos);
+    const s = this.state;
     if (s.status !== 'running') {
       this.set({ gps, lastAccuracy: acc });
       return;

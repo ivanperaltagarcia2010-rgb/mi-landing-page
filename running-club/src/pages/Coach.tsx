@@ -95,7 +95,7 @@ export default function Coach() {
             ))}
           </ol>
 
-          {rec.kind !== 'rest' || minutes != null ? (
+          {(rec.kind !== 'rest' && rec.kind !== 'mobility') || minutes != null ? (
             <div className="mt-6 rounded-xl bg-sunken/60 p-4">
               <label htmlFor="c-min" className="flex items-center justify-between text-sm">
                 <span>¿Cuánto tiempo tienes hoy?</span>
@@ -109,7 +109,7 @@ export default function Coach() {
           )}
 
           <div className="mt-6 flex flex-wrap gap-2">
-            {rec.kind !== 'rest' && <Link to={`/entrenar?tipo=${rec.kind}`}><Button icon={<IconPlay size={18} />}>Empezar ahora</Button></Link>}
+            {rec.kind !== 'rest' && rec.kind !== 'mobility' && <Link to={`/entrenar?tipo=${rec.kind}`}><Button icon={<IconPlay size={18} />}>Empezar ahora</Button></Link>}
             {rec.kind !== 'rest' && <Button variant="secondary" icon={<IconCalendar size={17} />} onClick={addToday} disabled={plannedToday}>{plannedToday ? 'Ya en el calendario' : 'Añadir al calendario'}</Button>}
           </div>
         </Card>
